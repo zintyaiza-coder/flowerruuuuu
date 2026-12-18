@@ -2,42 +2,25 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Bestie Boost</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Boleh Capek</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <canvas id="scene"></canvas>
+  <canvas id="pixel-canvas"></canvas>
 
-  <!-- Tombol musik pojok kanan atas -->
-  <button id="music-btn" class="music-btn" aria-label="Toggle musik">Musik: Off</button>
-
-  <!-- Info sisa kelopak -->
-  <div id="counter" class="counter">
-    Sisa kelopak: <span id="petal-count">7</span>
+  <div class="hud">
+    <button id="music-btn" class="hud-btn" type="button">Musik: Off</button>
+    <button id="reset-btn" class="hud-btn hidden" type="button">Ulangi</button>
   </div>
 
-  <!-- Teks semangat & petunjuk tap di bawah -->
-  <div id="main-ui" class="ui">
-    <div id="status-text" class="status-text"></div>
-    <p id="hint-text" class="hint-text">Tap langsung kelopak bunganya ya</p>
-  </div>
-
-  <!-- Kartu pesan ending -->
-  <div id="ending-overlay" class="overlay hidden">
-    <div class="card ending-card">
-      <p class="eyebrow">always proud of you</p>
-      <h2 class="card-title">Kamu Keren Banget!</h2>
-      <p class="card-desc">
-        Kalau hari ini terasa berat, nggak apa-apa istirahat sebentar.
-        Yang penting kamu udah bertahan dan berusaha sejauh ini. Aku selalu dukung kamu!
-      </p>
-      <button id="replay-btn" class="action-btn primary-btn">Minta Lagi</button>
-    </div>
-  </div>
+  <!-- Pesan kecil di ending (lebih panjang & gampang dibaca di HP) -->
+  <aside id="ending-note" class="ending-note hidden" aria-live="polite">
+    <p id="ending-title" class="ending-title">BOLEH CAPEK</p>
+    <p id="ending-body" class="ending-body"></p>
+  </aside>
 
   <audio id="bg-music" src="lagu1.mp3" loop preload="auto"></audio>
-
   <script src="script.js"></script>
 </body>
 </html>
