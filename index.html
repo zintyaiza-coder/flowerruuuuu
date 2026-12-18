@@ -9,14 +9,47 @@
 <body>
   <canvas id="scene"></canvas>
 
-  <div class="ui">
-    <div id="status-text" class="status-text"></div>
-    <button id="action-btn" class="action-btn">Ambil Semangat</button>
-    <button id="replay-btn" class="action-btn hidden">Minta Lagi</button>
+  <!-- Layar pembuka (Intro Card) -->
+  <div id="intro-overlay" class="overlay">
+    <div class="card intro-card">
+      <p class="eyebrow">untuk kamu</p>
+      <h1 class="card-title">Lagi butuh semangat?</h1>
+      <p class="card-desc">
+        Petik kelopaknya satu-satu ya. Ada sedikit pengingat kecil buat nemenin hari kamu.
+      </p>
+      <button id="start-btn" class="action-btn primary-btn">Mulai</button>
+    </div>
   </div>
 
-  <!-- Opsional: 1 lagu di ending (uncomment kalau pakai lagu1.mp3) -->
-  <!-- <audio id="ending-music" src="lagu1.mp3"></audio> -->
+  <!-- Tombol musik pojok kanan atas -->
+  <button id="music-btn" class="music-btn" aria-label="Toggle musik">Musik: Off</button>
+
+  <!-- Info sisa kelopak -->
+  <div id="counter" class="counter hidden">
+    Sisa kelopak: <span id="petal-count">7</span>
+  </div>
+
+  <!-- UI utama di bawah -->
+  <div id="main-ui" class="ui hidden">
+    <div id="status-text" class="status-text"></div>
+    <button id="action-btn" class="action-btn">Ambil Semangat</button>
+    <p id="hint-text" class="hint-text">Klik tombol di atas buat petik kelopak</p>
+  </div>
+
+  <!-- Kartu pesan ending -->
+  <div id="ending-overlay" class="overlay hidden">
+    <div class="card ending-card">
+      <p class="eyebrow">always proud of you</p>
+      <h2 class="card-title">Kamu Keren Banget!</h2>
+      <p class="card-desc">
+        Kalau hari ini terasa berat, nggak apa-apa istirahat sebentar.
+        Yang penting kamu udah bertahan dan berusaha sejauh ini. Aku selalu dukung kamu!
+      </p>
+      <button id="replay-btn" class="action-btn primary-btn">Minta Lagi</button>
+    </div>
+  </div>
+
+  <audio id="bg-music" src="lagu1.mp3" loop preload="auto"></audio>
 
   <script src="script.js"></script>
 </body>
