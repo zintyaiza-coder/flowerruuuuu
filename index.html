@@ -9,31 +9,18 @@
 <body>
   <canvas id="scene"></canvas>
 
-  <!-- Layar pembuka (Intro Card) -->
-  <div id="intro-overlay" class="overlay">
-    <div class="card intro-card">
-      <p class="eyebrow">untuk kamu</p>
-      <h1 class="card-title">Lagi butuh semangat?</h1>
-      <p class="card-desc">
-        Petik kelopaknya satu-satu ya. Ada sedikit pengingat kecil buat nemenin hari kamu.
-      </p>
-      <button id="start-btn" class="action-btn primary-btn">Mulai</button>
-    </div>
-  </div>
-
   <!-- Tombol musik pojok kanan atas -->
   <button id="music-btn" class="music-btn" aria-label="Toggle musik">Musik: Off</button>
 
   <!-- Info sisa kelopak -->
-  <div id="counter" class="counter hidden">
+  <div id="counter" class="counter">
     Sisa kelopak: <span id="petal-count">7</span>
   </div>
 
-  <!-- UI utama di bawah -->
-  <div id="main-ui" class="ui hidden">
+  <!-- Teks semangat & petunjuk tap di bawah -->
+  <div id="main-ui" class="ui">
     <div id="status-text" class="status-text"></div>
-    <button id="action-btn" class="action-btn">Ambil Semangat</button>
-    <p id="hint-text" class="hint-text">Klik tombol di atas buat petik kelopak</p>
+    <p id="hint-text" class="hint-text">Tap langsung kelopak bunganya ya</p>
   </div>
 
   <!-- Kartu pesan ending -->
