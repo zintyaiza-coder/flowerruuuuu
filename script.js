@@ -1,16 +1,11 @@
 const canvas = document.getElementById('scene');
 const ctx = canvas.getContext('2d');
 
-const introOverlay = document.getElementById('intro-overlay');
 const endingOverlay = document.getElementById('ending-overlay');
-const mainUi = document.getElementById('main-ui');
-const counter = document.getElementById('counter');
 const petalCount = document.getElementById('petal-count');
 const statusText = document.getElementById('status-text');
 const hintText = document.getElementById('hint-text');
 
-const startBtn = document.getElementById('start-btn');
-const actionBtn = document.getElementById('action-btn');
 const replayBtn = document.getElementById('replay-btn');
 const musicBtn = document.getElementById('music-btn');
 const bgMusic = document.getElementById('bg-music');
@@ -46,6 +41,18 @@ let heartPop = 0;
 let swayOffset = 0;
 let endingTimer = null;
 
+// Ukuran 1 blok pixel (menyesuaikan layar HP & laptop)
+function getPx() {
+  return Math.max(4, Math.floor(Math.min(width, height) / 90));
+}
+
+function drawPxRect(x, y, px, color, alpha = 1) {
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = color;
+  ctx.fillRect(Math.round(x), Math.round(y), px, px);
+  ctx.globalAlpha = 1;
+}
+
 function syncMusicButton() {
   const isPlaying = bgMusic && !bgMusic.paused;
   musicBtn.textContent = isPlaying ? 'Musik: On' : 'Musik: Off';
@@ -71,13 +78,6 @@ function toggleMusic() {
 
 musicBtn.addEventListener('click', toggleMusic);
 
-startBtn.addEventListener('click', () => {
-  playMusicSafe();
-  introOverlay.classList.add('hidden');
-  mainUi.classList.remove('hidden');
-  counter.classList.remove('hidden');
-});
-
 function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   width = window.innerWidth;
@@ -85,18 +85,19 @@ function resize() {
   canvas.width = width * dpr;
   canvas.height = height * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.imageSmoothingEnabled = false;
   initEnvironment();
 }
 
 function initEnvironment() {
   stars = [];
-  const starCount = Math.floor((width * height) / 7000);
+  const starCount = Math.floor((width * height) / 6500);
   for (let i = 0; i < starCount; i++) {
     stars.push({
       x: Math.random() * width,
       y: Math.random() * height * 0.72,
-      r: Math.random() * 1.6 + 0.4,
-      speed: Math.random() * 0.02 + 0.008,
+      s: Math.random() > 0.7 ? 4 : 2,
+      speed: Math.random() * 0.025 + 0.01,
       phase: Math.random() * Math.PI * 2
     });
   }
@@ -107,7 +108,7 @@ function initEnvironment() {
     fireflies.push({
       x: Math.random() * width,
       y: height * 0.45 + Math.random() * height * 0.5,
-      r: Math.random() * 2.2 + 1.2,
+      s: Math.random() > 0.5 ? 4 : 3,
       vx: (Math.random() - 0.5) * 0.45,
       vy: -(Math.random() * 0.45 + 0.15),
       phase: Math.random() * Math.PI * 2,
@@ -119,8 +120,8 @@ function initEnvironment() {
   const bladeCount = Math.floor(width / 10);
   for (let i = 0; i < bladeCount; i++) {
     grassBlades.push({
-      x: i * 10 + (Math.random() * 8 - 4),
-      h: 22 + Math.random() * 34,
+      x: i * 10 + (Math.random() * 6 - 3),
+      h: 22 + Math.random() * 32,
       lean: Math.random() * 0.4 + 0.1,
       phase: Math.random() * Math.PI * 2
     });
@@ -130,34 +131,27 @@ function initEnvironment() {
 function createFlyingFlower(fromCenter = false) {
   const center = getFlowerCenter();
   const palettes = [
-    { petal: '#ff9a76', center: '#fff3b0' },
-    { petal: '#ffd166', center: '#fff9db' },
-    { petal: '#9be7ff', center: '#ffffff' },
-    { petal: '#ffb3c6', center: '#fff0f5' }
+    { petal: '#f2f6ff', shade: '#b7cde8', center: '#ffd166' },
+    { petal: '#ffe3ec', shade: '#ffb3c6', center: '#ffd166' },
+    { petal: '#fff0d6', shade: '#ffbd80', center: '#fff7b0' }
   ];
   const palette = palettes[Math.floor(Math.random() * palettes.length)];
   const angle = Math.random() * Math.PI * 2;
-  const speed = fromCenter ? 1.4 + Math.random() * 2.6 : 0.4 + Math.random() * 0.7;
+  const speed = fromCenter ? 1.4 + Math.random() * 2.5 : 0.4 + Math.random() * 0.7;
 
   return {
     x: fromCenter ? center.x : Math.random() * width,
     y: fromCenter ? center.y : height + 20 + Math.random() * 80,
     vx: fromCenter ? Math.cos(angle) * speed : (Math.random() - 0.5) * 0.8,
     vy: fromCenter ? Math.sin(angle) * speed - 1.2 : -(0.9 + Math.random() * 1.1),
-    size: 7 + Math.random() * 8,
-    petals: Math.random() > 0.5 ? 5 : 6,
-    rotation: Math.random() * Math.PI * 2,
-    rotSpeed: (Math.random() - 0.5) * 0.045,
+    px: Math.max(3, Math.floor(getPx() * 0.75)),
     swayPhase: Math.random() * Math.PI * 2,
-    alpha: 0.95,
     palette
   };
 }
 
 function spawnEndingFlowers(cx, cy) {
-  for (let i = 0; i < 16; i++) {
-    flyingFlowers.push(createFlyingFlower(true));
-  }
+  for (let i = 0; i < 16; i++) flyingFlowers.push(createFlyingFlower(true));
   for (let i = 0; i < 14; i++) {
     const f = createFlyingFlower(false);
     f.y = height * (0.25 + Math.random() * 0.75);
@@ -179,8 +173,7 @@ function initFlower() {
 
   statusText.textContent = '';
   petalCount.textContent = remainingPetals;
-  hintText.textContent = 'Klik tombol di atas buat petik kelopak';
-  actionBtn.classList.remove('hidden');
+  hintText.textContent = 'Tap langsung kelopak bunganya ya';
   endingOverlay.classList.add('hidden');
 
   for (let i = 0; i < TOTAL_PETALS; i++) {
@@ -195,8 +188,8 @@ function initFlower() {
 
 function getFlowerCenter() {
   return {
-    x: width * 0.5,
-    y: height * 0.45 + Math.sin(time * 0.02) * 3
+    x: Math.round(width * 0.5),
+    y: Math.round(height * 0.45 + Math.sin(time * 0.025) * 3)
   };
 }
 
@@ -212,16 +205,16 @@ function spawnShootingStar() {
 }
 
 function spawnCheerBurst(cx, cy) {
-  for (let i = 0; i < 48; i++) {
+  for (let i = 0; i < 46; i++) {
     const angle = Math.random() * Math.PI * 2;
     const speed = Math.random() * 3.8 + 1.2;
-    const palette = ['255, 178, 128', '255, 226, 130', '120, 232, 255'];
+    const palette = ['255, 195, 130', '255, 232, 135', '150, 232, 255'];
     bursts.push({
       x: cx,
       y: cy,
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed - 0.8,
-      size: Math.random() * 4 + 2,
+      size: Math.random() > 0.5 ? 6 : 4,
       life: 1,
       decay: Math.random() * 0.015 + 0.008,
       color: palette[i % palette.length]
@@ -229,26 +222,24 @@ function spawnCheerBurst(cx, cy) {
   }
 }
 
-function pluckPetal() {
+function pluckPetalObj(picked) {
+  if (!picked || !picked.alive) return;
   if (!musicStarted) playMusicSafe();
 
-  const alivePetals = petals.filter(p => p.alive);
-  if (alivePetals.length === 0) return;
-
-  const picked = alivePetals[Math.floor(Math.random() * alivePetals.length)];
   picked.alive = false;
   remainingPetals--;
   petalCount.textContent = remainingPetals;
 
   const center = getFlowerCenter();
-  const radius = Math.min(width, height) * 0.075;
+  const px = getPx();
+  const dist = px * 11;
   fallingPetals.push({
-    x: center.x + Math.cos(picked.angle) * radius,
-    y: center.y + Math.sin(picked.angle) * radius,
+    x: center.x + Math.cos(picked.angle) * dist,
+    y: center.y + Math.sin(picked.angle) * dist,
     angle: picked.angle,
     vx: (Math.random() - 0.5) * 1.8,
-    vy: 1.2 + Math.random() * 0.8,
-    rotSpeed: (Math.random() - 0.5) * 0.08,
+    vy: 1.3 + Math.random() * 0.8,
+    rotSpeed: (Math.random() - 0.5) * 0.06,
     swayPhase: Math.random() * Math.PI * 2,
     life: 1
   });
@@ -265,20 +256,55 @@ function pluckPetal() {
 
   if (remainingPetals === 0) {
     isEnding = true;
-    actionBtn.classList.add('hidden');
     hintText.textContent = '';
     spawnEndingFlowers(center.x, center.y);
     spawnShootingStar();
 
     endingTimer = setTimeout(() => {
       endingOverlay.classList.remove('hidden');
-    }, 2400);
+    }, 2600);
   } else if (remainingPetals === 1) {
-    hintText.textContent = 'Satu kelopak terakhir!';
+    hintText.textContent = 'Satu kelopak terakhir, tap!';
   }
 }
 
-actionBtn.addEventListener('click', pluckPetal);
+// Deteksi tap/klik langsung pada kelopak bunga
+function handleCanvasTap(clientX, clientY) {
+  if (isEnding) return;
+
+  const rect = canvas.getBoundingClientRect();
+  const x = clientX - rect.left;
+  const y = clientY - rect.top;
+  const center = getFlowerCenter();
+  const px = getPx();
+  const petalDist = px * 11.5;
+
+  let closest = null;
+  let minDist = px * 10.5; // hitbox cukup besar biar nyaman di HP
+
+  petals.forEach(p => {
+    if (!p.alive) return;
+    const wiggle = Math.sin(time * 0.03 + p.jitter) * 0.04;
+    const pxPos = center.x + Math.cos(p.angle + wiggle) * petalDist;
+    const pyPos = center.y + Math.sin(p.angle + wiggle) * petalDist;
+    const d = Math.hypot(x - pxPos, y - pyPos);
+    if (d < minDist) {
+      minDist = d;
+      closest = p;
+    }
+  });
+
+  if (closest) {
+    pluckPetalObj(closest);
+  } else if (!musicStarted) {
+    playMusicSafe();
+  }
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  handleCanvasTap(e.clientX, e.clientY);
+});
+
 replayBtn.addEventListener('click', initFlower);
 
 function drawBackground() {
@@ -304,8 +330,9 @@ function drawBackground() {
     ctx.fillRect(0, 0, width, height);
   }
 
-  const moonX = width * 0.8;
-  const moonY = height * 0.16;
+  // Bulan pixel + halo glow
+  const moonX = Math.round(width * 0.78);
+  const moonY = Math.round(height * 0.16);
   const moonR = Math.min(width, height) * 0.055;
   const moonHalo = ctx.createRadialGradient(moonX, moonY, moonR * 0.5, moonX, moonY, moonR * 4);
   moonHalo.addColorStop(0, 'rgba(255, 244, 206, 0.42)');
@@ -316,19 +343,22 @@ function drawBackground() {
   ctx.arc(moonX, moonY, moonR * 4, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = '#fff8e1';
-  ctx.beginPath();
-  ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
-  ctx.fill();
+  const mPx = Math.max(4, Math.floor(getPx() * 0.9));
+  for (let gx = -5; gx <= 5; gx++) {
+    for (let gy = -5; gy <= 5; gy++) {
+      if (gx * gx + gy * gy <= 24) {
+        drawPxRect(moonX + gx * mPx, moonY + gy * mPx, mPx, gx + gy > 2 ? '#f3e5ab' : '#fff9e6');
+      }
+    }
+  }
 
+  // Bintang pixel kelap-kelip
   stars.forEach(s => {
-    const alpha = 0.3 + 0.7 * Math.abs(Math.sin(time * s.speed + s.phase));
-    ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
-    ctx.beginPath();
-    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-    ctx.fill();
+    const alpha = 0.25 + 0.75 * Math.abs(Math.sin(time * s.speed + s.phase));
+    drawPxRect(s.x, s.y, s.s, '#ffffff', alpha);
   });
 
+  // Bintang jatuh sesekali
   if (Math.random() < 0.004 && shootingStars.length < 2) spawnShootingStar();
   for (let i = shootingStars.length - 1; i >= 0; i--) {
     const st = shootingStars[i];
@@ -339,7 +369,7 @@ function drawBackground() {
     g.addColorStop(0, `rgba(255, 255, 255, ${st.life})`);
     g.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.strokeStyle = g;
-    ctx.lineWidth = 1.8;
+    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(st.x, st.y);
     ctx.lineTo(st.x - st.len, st.y - st.len * 0.4);
@@ -376,16 +406,17 @@ function drawHillsAndGrass() {
   ctx.fillRect(0, height * 0.68, width, height * 0.2);
 
   swayOffset = Math.sin(time * 0.025) * 6;
-  ctx.strokeStyle = '#16314a';
-  ctx.lineWidth = 2;
+  ctx.fillStyle = '#1b5e3a';
   grassBlades.forEach(b => {
-    const baseY = height * 0.83;
+    const baseY = height * 0.84;
     const tipX = b.x + swayOffset * b.lean + Math.sin(time * 0.02 + b.phase) * 3;
-    const tipY = baseY - b.h;
-    ctx.beginPath();
-    ctx.moveTo(b.x, height);
-    ctx.quadraticCurveTo(b.x, baseY, tipX, tipY);
-    ctx.stroke();
+    const steps = 4;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const gx = b.x + (tipX - b.x) * t;
+      const gy = baseY - b.h * t;
+      drawPxRect(gx, gy, 4, i === steps ? '#35a15a' : '#1b5e3a');
+    }
   });
 }
 
@@ -398,131 +429,183 @@ function drawFireflies() {
       f.x = Math.random() * width;
     }
     const alpha = 0.25 + 0.75 * Math.abs(Math.sin(time * 0.04 + f.phase));
-    const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 4);
-    g.addColorStop(0, `rgba(${f.hue}, ${alpha})`);
+    const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.s * 4);
+    g.addColorStop(0, `rgba(${f.hue}, ${alpha * 0.6})`);
     g.addColorStop(1, `rgba(${f.hue}, 0)`);
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.arc(f.x, f.y, f.r * 4, 0, Math.PI * 2);
+    ctx.arc(f.x, f.y, f.s * 4, 0, Math.PI * 2);
     ctx.fill();
+    drawPxRect(f.x - f.s / 2, f.y - f.s / 2, f.s, `rgba(${f.hue}, ${alpha})`);
   });
 }
 
-function drawPetalShape(x, y, angle, scale, alpha = 1) {
+// Menggambar kelopak daisy pixel art
+function drawPixelPetal(cx, cy, angle, px, alpha = 1) {
   ctx.save();
-  ctx.translate(x, y);
+  ctx.translate(Math.round(cx), Math.round(cy));
   ctx.rotate(angle);
   ctx.globalAlpha = alpha;
-  const g = ctx.createLinearGradient(0, 0, scale * 1.4, 0);
-  g.addColorStop(0, '#ff9a76');
-  g.addColorStop(0.65, '#ffd49b');
-  g.addColorStop(1, '#fff6d6');
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.ellipse(scale * 0.75, 0, scale * 0.75, scale * 0.38, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
 
-function drawHeart(x, y, size) {
-  heartPop = Math.min(heartPop + 0.08, 1);
-  ctx.save();
-  ctx.translate(x, y);
-  const pulse = (1 + Math.sin(time * 0.08) * 0.1) * (0.4 + 0.6 * heartPop);
-  ctx.scale(pulse, pulse);
-  ctx.fillStyle = '#ff7b9c';
-  ctx.shadowColor = '#ffd166';
-  ctx.shadowBlur = 26;
-  ctx.beginPath();
-  ctx.moveTo(0, size * 0.35);
-  ctx.bezierCurveTo(-size * 1.1, -size * 0.4, -size * 0.55, -size * 1.2, 0, -size * 0.48);
-  ctx.bezierCurveTo(size * 0.55, -size * 1.2, size * 1.1, -size * 0.4, 0, size * 0.35);
-  ctx.fill();
-  ctx.restore();
-}
+  const pattern = [
+    '  XXXXXX  ',
+    ' XWWWWWXX ',
+    'XWSSSSSWXX',
+    'XWWWWWSSSX',
+    ' XWWWWWXX ',
+    '  XXXXXX  '
+  ];
 
-function drawMiniFlower(f) {
-  ctx.save();
-  ctx.translate(f.x, f.y);
-  ctx.rotate(f.rotation);
-  ctx.globalAlpha = f.alpha;
+  const rows = pattern.length;
+  const cols = pattern[0].length;
+  const startX = px * 2.5;
+  const startY = -(rows * px) / 2;
 
-  ctx.fillStyle = f.palette.petal;
-  for (let i = 0; i < f.petals; i++) {
-    const a = (Math.PI * 2 * i) / f.petals;
-    ctx.save();
-    ctx.rotate(a);
-    ctx.beginPath();
-    ctx.ellipse(f.size * 0.55, 0, f.size * 0.48, f.size * 0.24, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const ch = pattern[r][c];
+      if (ch === ' ') continue;
+      let color = '#e9f2ff';
+      if (ch === 'X') color = '#c7d9ee';
+      else if (ch === 'S') color = '#b0c9e8';
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.round(startX + c * px), Math.round(startY + r * px), px, px);
+    }
   }
-
-  ctx.fillStyle = f.palette.center;
-  ctx.beginPath();
-  ctx.arc(0, 0, f.size * 0.25, 0, Math.PI * 2);
-  ctx.fill();
   ctx.restore();
+}
+
+// Hati pixel art pas ending
+function drawPixelHeart(cx, cy, px) {
+  heartPop = Math.min(heartPop + 0.08, 1);
+  const pulse = (1 + Math.sin(time * 0.08) * 0.08) * (0.4 + 0.6 * heartPop);
+  const size = Math.max(3, Math.round(px * 1.15 * pulse));
+
+  const pattern = [
+    ' XX  XX ',
+    'XXXXXXX ',
+    'XWWXXXX ',
+    'XXXXXXX ',
+    ' XXXXX  ',
+    '  XXX   ',
+    '   X    '
+  ];
+
+  const startX = cx - (pattern[0].length * size) / 2;
+  const startY = cy - (pattern.length * size) / 2;
+
+  ctx.save();
+  ctx.shadowColor = '#ff8ec0';
+  ctx.shadowBlur = 18;
+  for (let r = 0; r < pattern.length; r++) {
+    for (let c = 0; c < pattern[r].length; c++) {
+      const ch = pattern[r][c];
+      if (ch === ' ') continue;
+      ctx.fillStyle = ch === 'W' ? '#ffd1e3' : '#ff5f9e';
+      ctx.fillRect(Math.round(startX + c * size), Math.round(startY + r * size), size, size);
+    }
+  }
+  ctx.restore();
+}
+
+// Bunga mini pixel art berterbangan
+function drawMiniPixelFlower(f) {
+  const px = f.px;
+  const { petal, shade, center } = f.palette;
+  const pattern = [
+    ' P ',
+    'PCP',
+    ' S '
+  ];
+  const sx = f.x - (3 * px) / 2;
+  const sy = f.y - (3 * px) / 2;
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      const ch = pattern[r][c];
+      if (ch === ' ') continue;
+      drawPxRect(sx + c * px, sy + r * px, px, ch === 'C' ? center : ch === 'S' ? shade : petal);
+    }
+  }
 }
 
 function drawFlower() {
   const center = getFlowerCenter();
-  const baseY = height * 0.84;
-  const petalSize = Math.min(width, height) * 0.075;
+  const baseY = height * 0.85;
+  const px = getPx();
 
-  ctx.strokeStyle = '#409872';
-  ctx.lineWidth = 6;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(width * 0.5, baseY);
-  ctx.quadraticCurveTo(width * 0.5 + swayOffset * 0.6, (baseY + center.y) / 2, center.x, center.y);
-  ctx.stroke();
+  // Batang pixel art
+  const steps = Math.floor((baseY - center.y) / px);
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const x = width * 0.5 + Math.sin(t * Math.PI) * swayOffset * 0.45;
+    const y = baseY - i * px;
+    drawPxRect(x - px, y, px, '#1c6e3b');
+    drawPxRect(x, y, px, '#2fae5c');
+    drawPxRect(x + px, y, px, '#175a31');
+  }
 
-  ctx.fillStyle = '#31825e';
-  ctx.save();
-  ctx.translate(width * 0.5 - 2, (baseY + center.y) / 2 + 25);
-  ctx.rotate(-0.6 + swayOffset * 0.01);
-  ctx.beginPath();
-  ctx.ellipse(-20, 0, 22, 10, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+  // Daun kiri & kanan pixel art
+  const leafY = baseY - (baseY - center.y) * 0.42;
+  const leafLeft = [
+    ' XXX  ',
+    'XXXXX ',
+    ' XXX  '
+  ];
+  leafLeft.forEach((row, r) => {
+    [...row].forEach((ch, c) => {
+      if (ch === 'X') {
+        drawPxRect(width * 0.5 - (7 - c) * px, leafY + r * px, px, r === 0 ? '#3fd172' : '#218a49');
+      }
+    });
+  });
 
-  ctx.save();
-  ctx.translate(width * 0.5 + 2, (baseY + center.y) / 2 + 10);
-  ctx.rotate(0.55 + swayOffset * 0.01);
-  ctx.beginPath();
-  ctx.ellipse(20, 0, 20, 9, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+  const leafRight = [
+    '  XXX ',
+    ' XXXXX',
+    '  XXX '
+  ];
+  leafRight.forEach((row, r) => {
+    [...row].forEach((ch, c) => {
+      if (ch === 'X') {
+        drawPxRect(width * 0.5 + (1 + c) * px, leafY - px * 4 + r * px, px, r === 0 ? '#3fd172' : '#218a49');
+      }
+    });
+  });
 
+  // Kelopak aktif
   petals.forEach(p => {
     if (!p.alive) return;
     const wiggle = Math.sin(time * 0.03 + p.jitter) * 0.04;
-    drawPetalShape(center.x, center.y, p.angle + wiggle, petalSize);
+    drawPixelPetal(center.x, center.y, p.angle + wiggle, Math.max(3, Math.round(px * 0.9)));
   });
 
-  const coreGrad = ctx.createRadialGradient(center.x - 4, center.y - 4, 2, center.x, center.y, petalSize * 0.35);
-  coreGrad.addColorStop(0, '#fff7c2');
-  coreGrad.addColorStop(1, '#f7b23b');
-  ctx.fillStyle = coreGrad;
-  ctx.beginPath();
-  ctx.arc(center.x, center.y, petalSize * 0.33, 0, Math.PI * 2);
-  ctx.fill();
+  // Tengah bunga pixel art (kuning-oranye seperti di video)
+  const corePx = Math.max(3, Math.round(px * 0.95));
+  for (let gx = -3; gx <= 3; gx++) {
+    for (let gy = -3; gy <= 3; gy++) {
+      if (gx * gx + gy * gy <= 10) {
+        let color = '#ffbe2e';
+        if (gx < -1 && gy < -1) color = '#fff08a';
+        else if (gx > 1 || gy > 1) color = '#e68a00';
+        drawPxRect(center.x + gx * corePx, center.y + gy * corePx, corePx, color);
+      }
+    }
+  }
 
   if (isEnding) {
-    drawHeart(center.x, center.y - petalSize * 0.9, petalSize * 0.62);
+    drawPixelHeart(center.x, center.y - px * 11, px);
   }
 }
 
 function drawFallingPetalsAndBursts() {
-  const petalSize = Math.min(width, height) * 0.07;
+  const px = Math.max(3, Math.round(getPx() * 0.85));
   for (let i = fallingPetals.length - 1; i >= 0; i--) {
     const p = fallingPetals[i];
     p.x += p.vx + Math.sin(time * 0.05 + p.swayPhase) * 0.9;
     p.y += p.vy;
     p.angle += p.rotSpeed;
     p.life -= 0.008;
-    drawPetalShape(p.x, p.y, p.angle, petalSize * 0.85, Math.max(p.life, 0));
+    drawPixelPetal(p.x, p.y, p.angle, px, Math.max(p.life, 0));
     if (p.life <= 0 || p.y > height) fallingPetals.splice(i, 1);
   }
 
@@ -532,10 +615,7 @@ function drawFallingPetalsAndBursts() {
     b.y += b.vy;
     b.vy += 0.03;
     b.life -= b.decay;
-    ctx.fillStyle = `rgba(${b.color}, ${Math.max(b.life, 0)})`;
-    ctx.beginPath();
-    ctx.arc(b.x, b.y, b.size, 0, Math.PI * 2);
-    ctx.fill();
+    drawPxRect(b.x, b.y, b.size, `rgba(${b.color}, ${Math.max(b.life, 0)})`);
     if (b.life <= 0) bursts.splice(i, 1);
   }
 
@@ -548,8 +628,7 @@ function drawFallingPetalsAndBursts() {
     f.x += f.vx + Math.sin(time * 0.03 + f.swayPhase) * 0.7;
     f.y += f.vy;
     f.vx *= 0.99;
-    f.rotation += f.rotSpeed;
-    drawMiniFlower(f);
+    drawMiniPixelFlower(f);
     if (f.y < -40 || f.x < -50 || f.x > width + 50) {
       flyingFlowers.splice(i, 1);
     }
