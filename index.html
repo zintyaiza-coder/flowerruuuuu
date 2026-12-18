@@ -7,18 +7,22 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <canvas id="pixel-canvas"></canvas>
+  <main class="stage">
+    <canvas id="pixel-canvas"></canvas>
 
-  <div class="hud">
-    <button id="music-btn" class="hud-btn" type="button">Musik: Off</button>
-    <button id="reset-btn" class="hud-btn hidden" type="button">Ulangi</button>
-  </div>
+    <div class="hud">
+      <button id="music-btn" class="hud-btn" type="button">Musik: Off</button>
+      <button id="reset-btn" class="hud-btn hidden" type="button">Ulangi</button>
+    </div>
 
-  <!-- Pesan kecil di ending (lebih panjang & gampang dibaca di HP) -->
-  <aside id="ending-note" class="ending-note hidden" aria-live="polite">
-    <p id="ending-title" class="ending-title">BOLEH CAPEK</p>
-    <p id="ending-body" class="ending-body"></p>
-  </aside>
+    <aside id="ending-note" class="ending-note hidden" aria-live="polite">
+      <div class="ending-head">
+        <span class="ending-tag">BOLEH CAPEK</span>
+        <button id="next-msg-btn" class="mini-btn" type="button">Pesan lain</button>
+      </div>
+      <p id="ending-body" class="ending-body"></p>
+    </aside>
+  </main>
 
   <audio id="bg-music" src="lagu1.mp3" loop preload="auto"></audio>
   <script src="script.js"></script>
